@@ -83,7 +83,7 @@ function createTestCases() {
       expectedMessage,
       priority: 'High',
       preconditions:
-        'Android app installed on an Android emulator or device; Appium 2 server with UiAutomator2 is running.'
+        'Android app installed on an Android emulator or device; Appium 4 server with UiAutomator2 is running.'
     });
     sequence += 1;
   }
@@ -271,7 +271,7 @@ async function ensureLogin() {
   const continueButton = byId('btnContinue');
   if (await elementExists(continueButton)) {
     const consent = await driver.findElement(byId('cbConsent'));
-    if ((await consent.getAttribute('checked')) !== 'true') {
+    if ((await consent.getDomAttribute('checked')) !== 'true') {
       await consent.click();
     }
     await driver.findElement(continueButton).click();
