@@ -301,6 +301,13 @@ jobs:
           npm install --global appium@4.1.0
           appium driver install uiautomator2@10.8.3
 
+      - name: Enable KVM for the Android emulator
+        if: steps.appium-deps.outcome == 'success'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
       - name: Run Appium tests on Android emulator
         id: appium-tests
         if: steps.appium-deps.outcome == 'success'
