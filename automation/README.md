@@ -47,7 +47,7 @@ The currently public app surface is the authentication screen. Authorization, CR
 4. Optionally add repository variable `BASE_URL` with the exact production Pages URL. If omitted, the workflow derives it from the owner and repository name. The workflow validates it against the repository and does not accept a preview URL.
 5. If the deployed web app uses a separately hosted API, set repository variable `VITE_API_BASE_URL` to that public API origin and configure the API's CORS allowlist for the Pages origin. Do not put credentials in this variable.
 6. No repository secrets are required for the safe public-surface suite. Do not add a real patient account. Authenticated CRUD and upload testing is intentionally not performed against production.
-7. Add and push `.github/workflows/deploy-and-test.yml` and the `automation/` files to the repository. This workspace is not linked to a Git remote, so it cannot push or change repository settings itself.
+7. The repository's default-branch workflow deploys the static web client. The separate `all-tests.yml` workflow runs Android unit, backend, live Selenium, and Appium tests.
 
 ## Workflow behavior
 
@@ -59,7 +59,13 @@ The currently public app surface is the authentication screen. Authorization, CR
 - Reports and the built site are uploaded with 30-day retention even when earlier steps fail. On a default-branch deployment run, a compact JSONL history is pushed to the separate `e2e-history` branch; that branch is excluded from workflow triggers. The dashboard renders the saved run trend.
 - The final gate requires a successful build/deployment, all 470 case results, at least 95% pass rate across the full catalog, and no more than 5% failed Critical-priority cases.
 
-At implementation time, the configured live Pages URL returned HTTP 404. Selenium was therefore not started; the local execution evidence records all 470 cases as **BLOCKED**, not as passes or failures. The workflow will run the browser suite after Pages is enabled and a default-branch deployment succeeds.
+The live Pages site is [https://lakshmikanth313.github.io/NEUROSYNC02/](https://lakshmikanth313.github.io/NEUROSYNC02/). Check the latest Actions run for current test results; Selenium runs only after the live deployment and its assets return HTTP 200.
+
+## Running all four test suites and downloading Excel reports
+
+The `.github/workflows/all-tests.yml` workflow runs Android unit tests, Node/Python backend tests, the 470 live Selenium cases, and Appium Android tests. It uploads evidence even when a suite fails.
+
+After a workflow run, open **Actions → NeuroSync all test suites → the run → Artifacts** and download **`all-test-excel-reports`**. That bundle includes the four Selenium result workbooks (`Automation_Test_Report.xlsx`, `Failed_Test_Cases.xlsx`, `Passed_Test_Cases.xlsx`, and `Summary_Report.xlsx`) and the Selenium/Appium test-case workbooks. Individual test logs and Android/JUnit evidence are uploaded separately. Artifacts are retained for 30 days.
 
 ## Local execution (production URL only)
 
