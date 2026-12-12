@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <external-files-path name="my_reports" path="reports/" />
+    <files-path name="local_reports" path="reports/" />
+    <external-files-path name="health_exports" path="Download/NeuroSync/" />
+    <cache-path name="cache" path="." />
+</paths>

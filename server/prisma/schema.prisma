@@ -1,0 +1,202 @@
+// Prisma SQL Database Schema for NeuroSync
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             String    @id @default(uuid())
+  email          String    @unique
+  password       String
+  name           String
+  role           String    @default("PATIENT") // PATIENT, THERAPIST, ADMIN
+  specialization String?   @default("")
+  licenseNumber  String?   @default("")
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  // Relations
+  patientProfile Patient?  @relation("UserPatient")
+  assignedPatients Patient[] @relation("TherapistPatients")
+
+  @@map("users")
+  @@index([email])
+}
+
+model Patient {
+  id                  String    @id @default(uuid())
+  userId              String    @unique
+  name                String
+  age                 Int       @default(0)
+  gender              String    @default("Not specified")
+  strokeType          String    @default("Ischemic")
+  strokeDate          String    @default("")
+  severity            String    @default("Moderate")
+  affectedSide        String    @default("Right")
+  conditionStatus     String    @default("Stable")
+  riskScore           Int       @default(15)
+  emergencyContact    String    @default("")
+  assignedTherapistId String?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  // Relations
+  user              User               @relation("UserPatient", fields: [userId], references: [id], onDelete: Cascade)
+  assignedTherapist User?              @relation("TherapistPatients", fields: [assignedTherapistId], references: [id])
+  rehabSessions     RehabSession[]
+  exerciseProgress  ExerciseProgress[]
+  digitalTwinData   DigitalTwinData?
+  vitals             Vitals[]
+  sensorData         SensorData[]
+  predictions        Prediction[]
+  appointments       Appointment[]
+  alerts             Alert[]
+
+  @@map("patients")
+  @@index([userId])
+  @@index([assignedTherapistId])
+}
+
+model RehabSession {
+  id               String   @id @default(uuid())
+  patientId        String
+  sessionDate      DateTime @default(now())
+  durationMinutes  Int      @default(0)
+  performanceScore Float    @default(0)
+  painLevel        Int      @default(0)
+  fatigueLevel     Int      @default(0)
+  notes            String   @default("")
+  createdAt        DateTime @default(now())
+
+  // Relations
+  patient          Patient            @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  exerciseProgress ExerciseProgress[]
+
+  @@map("rehab_sessions")
+  @@index([patientId])
+  @@index([sessionDate])
+}
+
+model ExerciseProgress {
+  id            String   @id @default(uuid())
+  sessionId     String
+  patientId     String
+  exerciseName  String
+  repsTarget    Int      @default(10)
+  repsCompleted Int      @default(0)
+  accuracyScore Float    @default(0)
+  rangeOfMotion Float    @default(0)
+  timestamp     DateTime @default(now())
+
+  // Relations
+  session RehabSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  patient Patient      @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@map("exercise_progress")
+  @@index([sessionId])
+  @@index([patientId])
+}
+
+model DigitalTwinData {
+  id                    String   @id @default(uuid())
+  patientId             String   @unique
+  motorFunctionScore    Float    @default(85.0)
+  cognitiveFunctionScore Float   @default(88.0)
+  overallRecoveryScore  Float    @default(86.5)
+  brainActivityLevel    Float    @default(80.0)
+  neuroplasticityIndex  Float    @default(90.0)
+  recoveryPredictions   String   @default("{}") // JSON encoded string for projections
+  updatedAt             DateTime @updatedAt
+
+  // Relations
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@map("digital_twin_data")
+  @@index([patientId])
+}
+
+model Vitals {
+  id                String   @id @default(uuid())
+  patientId         String
+  heartRate         Int      @default(72)
+  systolicBp        Int      @default(120)
+  diastolicBp       Int      @default(80)
+  spO2              Int      @default(98)
+  hrv               Int      @default(65)
+  respirationRate   Int      @default(16)
+  bodyTemperature   Float    @default(36.6)
+  stressLevel       Int      @default(20)
+  timestamp         DateTime @default(now())
+  patient           Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@map("vitals")
+  @@index([patientId, timestamp])
+}
+
+model SensorData {
+  id         String   @id @default(uuid())
+  patientId  String
+  sensorType String   @default("ACCELEROMETER")
+  xValue     Float    @default(0)
+  yValue     Float    @default(0)
+  zValue     Float    @default(0)
+  rawSignal  Float    @default(0)
+  timestamp  DateTime @default(now())
+  patient    Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@map("sensor_data")
+  @@index([patientId, timestamp])
+}
+
+model Prediction {
+  id                 String   @id @default(uuid())
+  patientId          String
+  conditionType      String   @default("Stroke Risk")
+  riskScore          Float    @default(0.1)
+  severityCategory   String   @default("LOW")
+  contributingFactors String  @default("[]")
+  recommendedActions String   @default("[]")
+  timestamp          DateTime @default(now())
+  patient            Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@map("predictions")
+  @@index([patientId, timestamp])
+}
+
+model Appointment {
+  id            String   @id @default(uuid())
+  patientId     String
+  patientName   String
+  doctorId      String
+  doctorName    String
+  scheduledTime DateTime @default(now())
+  status        String   @default("SCHEDULED")
+  type          String   @default("TELEHEALTH")
+  notes         String   @default("")
+  createdAt     DateTime @default(now())
+  patient       Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@map("appointments")
+  @@index([patientId, scheduledTime])
+  @@index([doctorId])
+}
+
+model Alert {
+  id          String   @id @default(uuid())
+  patientId   String
+  patientName String
+  title       String
+  message     String
+  severity    String   @default("WARNING")
+  status      String   @default("UNREAD")
+  timestamp   DateTime @default(now())
+  patient     Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@map("alerts")
+  @@index([patientId, timestamp])
+}

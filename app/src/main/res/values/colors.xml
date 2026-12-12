@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ns_teal_primary">#00BFA5</color>
+    <color name="ns_teal_light">#5DF2D6</color>
+    <color name="ns_teal_dark">#008E76</color>
+    <color name="ns_purple_secondary">#7C4DFF</color>
+    <color name="ns_neural_blue">#0D9CFF</color>
+    <color name="ns_dark_background">#0A0E1A</color>
+    <color name="ns_surface">#111827</color>
+    <color name="ns_card_surface">#1A2235</color>
+    <color name="ns_card_elevated">#222D45</color>
+    <color name="ns_white">#FFFFFF</color>
+    <color name="ns_text_primary">#E8EDF5</color>
+    <color name="ns_text_secondary">#B0BDCE</color>
+    <color name="ns_success">#00E676</color>
+    <color name="ns_warning">#FFAB00</color>
+    <color name="ns_error">#FF5252</color>
+    <color name="ns_divider">#2A354D</color>
+</resources>

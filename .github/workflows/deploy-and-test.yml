@@ -1,0 +1,213 @@
+name: Live GitHub Pages E2E
+
+on:
+  push:
+    branches-ignore:
+      - e2e-history
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: Optional override for the live GitHub Pages BASE_URL
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: live-pages-e2e-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  build-deploy-live-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    env:
+      GITHUB_REPOSITORY: ${{ github.repository }}
+      BASE_URL: ${{ inputs.base_url || vars.BASE_URL || format('https://{0}.github.io/{1}/', github.repository_owner, github.event.repository.name) }}
+      TEST_RESULTS_DIR: Test Results
+      E2E_WORKERS: '2'
+      E2E_WORKER_TIMEOUT_MS: '3600000'
+      DEPLOYMENT_VERIFY_ATTEMPTS: '10'
+      DEPLOYMENT_VERIFY_INTERVAL_MS: '15000'
+      PIP_DISABLE_PIP_VERSION_CHECK: '1'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Create evidence directories
+        if: always()
+        run: |
+          mkdir -p "Test Results/Excel" "Test Results/HTML" "Test Results/Screenshots"
+          mkdir -p "Test Results/Logs" "Test Results/JSON" "Test Results/Summary" "Test Results/History"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            automation/package-lock.json
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install report dependencies
+        id: install-python
+        continue-on-error: true
+        run: python -m pip install -r automation/requirements.txt
+
+      - name: Install Chrome
+        id: install-chrome
+        uses: browser-actions/setup-chrome@v1
+        continue-on-error: true
+        with:
+          chrome-version: stable
+
+      - name: Install web dependencies, run static analysis, and build
+        id: build
+        continue-on-error: true
+        env:
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+        run: |
+          npm ci --prefix web
+          npm run lint --prefix web
+          VITE_BASE_PATH="/${GITHUB_REPOSITORY#*/}/" npm run build --prefix web
+          test -s web/dist/index.html
+
+      - name: Upload built site for evidence
+        if: always() && steps.build.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: github-pages-site-${{ github.run_id }}-${{ github.run_attempt }}
+          path: web/dist/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Decide whether this run deploys production Pages
+        id: deployment-decision
+        if: always()
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if [[ "${GITHUB_REF}" == "refs/heads/${DEFAULT_BRANCH}" && ("${GITHUB_EVENT_NAME}" == "push" || "${GITHUB_EVENT_NAME}" == "workflow_dispatch") ]]; then
+            echo "expected=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "expected=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Configure GitHub Pages
+        if: steps.build.outcome == 'success' && steps.deployment-decision.outputs.expected == 'true'
+        uses: actions/configure-pages@v5
+
+      - name: Package Pages artifact
+        if: steps.build.outcome == 'success' && steps.deployment-decision.outputs.expected == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/dist
+
+      - name: Deploy production GitHub Pages
+        id: deploy
+        if: steps.build.outcome == 'success' && steps.deployment-decision.outputs.expected == 'true'
+        uses: actions/deploy-pages@v4
+
+      - name: Verify live Pages deployment and static assets
+        id: verify
+        if: always()
+        continue-on-error: true
+        run: node automation/utils/verify-deployment.cjs
+
+      - name: Install Selenium framework dependencies
+        id: install-automation
+        if: always()
+        continue-on-error: true
+        run: npm ci --prefix automation
+
+      - name: Run 470 Selenium cases against live Pages
+        id: run-e2e
+        if: >-
+          steps.build.outcome == 'success' &&
+          steps.verify.outcome == 'success' &&
+          steps.install-python.outcome == 'success' &&
+          steps.install-chrome.outcome == 'success' &&
+          steps.install-automation.outcome == 'success' &&
+          (steps.deployment-decision.outputs.expected != 'true' || steps.deploy.outcome == 'success')
+        continue-on-error: true
+        env:
+          BUILD_STATUS: ${{ steps.build.outcome == 'success' && 'PASS' || 'FAIL' }}
+          DEPLOYMENT_STATUS: ${{ steps.verify.outcome == 'success' && (steps.deployment-decision.outputs.expected != 'true' || steps.deploy.outcome == 'success') && 'PASS' || 'FAIL' }}
+        run: node automation/tests/run-tests.cjs
+
+      - name: Record blocked cases when live execution prerequisites fail
+        if: always()
+        env:
+          BUILD_STATUS: ${{ steps.build.outcome == 'success' && 'PASS' || 'FAIL' }}
+          DEPLOYMENT_STATUS: ${{ steps.verify.outcome == 'success' && (steps.deployment-decision.outputs.expected != 'true' || steps.deploy.outcome == 'success') && 'PASS' || 'FAIL' }}
+        run: |
+          if [[ ! -s "Test Results/JSON/execution-results.json" ]]; then
+            reason="Live deployment verification, build, browser setup, or Selenium startup did not complete successfully."
+            node automation/tests/run-tests.cjs --blocked "$reason"
+          fi
+
+      - name: Load historical results
+        if: always()
+        continue-on-error: true
+        run: |
+          if git fetch --no-tags origin e2e-history --depth=1 2>/dev/null; then
+            git show origin/e2e-history:history/executions.jsonl > "Test Results/History/executions.jsonl" 2>/dev/null || true
+          fi
+
+      - name: Generate Excel, HTML, JSON and Markdown reports
+        if: always()
+        id: reports
+        continue-on-error: true
+        run: |
+          python automation/reports/generate_reports.py
+          python automation/utils/persist_history.py
+
+      - name: Publish workflow summary
+        if: always()
+        run: |
+          if [[ -s "Test Results/Summary/summary.md" ]]; then
+            cat "Test Results/Summary/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          else
+            {
+              echo "# Live GitHub Pages E2E Execution Summary"
+              echo
+              echo "- Deployment URL: ${BASE_URL}"
+              echo "- Build step: ${{ steps.build.outcome }}"
+              echo "- Deployment verification: ${{ steps.verify.outcome }}"
+              echo "- Report generation: ${{ steps.reports.outcome }}"
+              echo "- Diagnostics: inspect the deployment and Selenium logs in uploaded artifacts."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload reports, screenshots, logs and execution evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-pages-e2e-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: Test Results/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Persist historical evidence on e2e-history branch
+        if: always() && steps.deployment-decision.outputs.expected == 'true'
+        continue-on-error: true
+        run: node automation/utils/push-history.cjs
+
+      - name: Enforce deployment and test thresholds
+        if: always()
+        run: python automation/utils/gate_results.py

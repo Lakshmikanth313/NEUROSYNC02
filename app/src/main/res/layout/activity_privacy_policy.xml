@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/ns_dark_background"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Privacy Policy"
+            android:textColor="@color/ns_teal_primary"
+            android:textSize="24sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="NeuroSync stores rehabilitation, clinical-assessment, daily-log, and care-team information in Supabase. Data is used to calculate Recovery Index estimates and to support care-team communication.\n\nThe patient controls health-processing, analysis, care-team sharing, and notification consent in Care &amp; Privacy. Health data is accessible to the patient and to linked care-team members only while sharing consent is enabled.\n\nSupabase Auth, Postgres, Storage, Realtime, and Edge Functions process the data. NeuroSync does not sell personal health data. The patient can export or delete account data from Care &amp; Privacy.\n\nFor questions or privacy requests, contact the app administrator."
+            android:textColor="@color/ns_text_primary"
+            android:textSize="15sp" />
+    </LinearLayout>
+</ScrollView>

@@ -1,0 +1,11 @@
+{
+  "name": "neurosync-android-appium-tests",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/android-auth-tests.js",
+    "list:cases": "node tests/android-auth-tests.js --list-cases"
+  },
+  "devDependencies": {
+    "selenium-webdriver": "^4.51.0"
+  }
+}

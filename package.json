@@ -1,0 +1,18 @@
+{
+  "name": "neurosync-workspace",
+  "version": "1.0.0",
+  "description": "NeuroSync Integrated Workspace - Web Frontend, Backend Server, and Android Mobile Application",
+  "private": true,
+  "scripts": {
+    "server": "python server/app.py",
+    "server:node": "npm --prefix server run dev",
+    "web": "npm --prefix web run dev",
+    "web:build": "npm --prefix web run build",
+    "dev": "npm run web",
+    "test:server": "npm --prefix server test",
+    "test:android": "powershell -NoProfile -Command \"$javaHome = $env:JAVA_HOME; if (-not $javaHome) { throw 'Set JAVA_HOME to a JDK 17 installation.' }; .\\gradlew.bat testDebugUnitTest --no-daemon ('-Dorg.gradle.java.home=' + $javaHome)\""
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}

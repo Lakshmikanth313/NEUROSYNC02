@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.CAMERA" />
+
+    <uses-feature
+        android:name="android.hardware.camera.any"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.sensor.accelerometer"
+        android:required="false" />
+
+    <application
+        android:name=".NeuroSyncApp"
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.NeuroSync"
+        tools:targetApi="31">
+
+        <activity
+            android:name=".ui.auth.SplashActivity"
+            android:exported="true"
+            android:theme="@style/Theme.NeuroSync.Splash">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity android:name=".ui.auth.ConsentActivity" android:exported="false" />
+        <activity android:name=".ui.auth.LoginActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.auth.SignupActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.auth.PasswordResetActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="neurosync"
+                    android:host="reset-password" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".ui.auth.EmailConfirmedActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="neurosync"
+                    android:host="email-confirmed" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".ui.auth.OnboardingActivity" android:exported="false" />
+
+        <activity android:name=".ui.patient.PatientMainActivity" android:exported="false" />
+        <activity android:name=".ui.patient.PrivacyPolicyActivity" android:exported="false" />
+        <activity android:name=".ui.patient.MedicalDisclaimerActivity" android:exported="false" />
+        <activity android:name=".ui.rehab.ClinicalAssessmentActivity" android:exported="false" />
+        <activity
+            android:name=".ui.rehab.CameraPosePreviewActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".ui.rehab.PhotoRomAnalysisActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+        <activity android:name=".ui.rehab.PredictHealthDataActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.rehab.HealthHistoryActivity" android:exported="false" />
+        <activity android:name=".ui.rehab.DoctorReportsActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.rehab.ReportReviewActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+
+        <activity android:name=".ui.care.TherapistMainActivity" android:exported="false" />
+        <activity android:name=".ui.care.CaregiverMainActivity" android:exported="false" />
+        <activity android:name=".ui.care.PatientDetailActivity" android:exported="false" />
+
+        <receiver
+            android:name=".notifications.ReminderReceiver"
+            android:exported="false" />
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+    </application>
+</manifest>

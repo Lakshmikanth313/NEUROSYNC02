@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/ns_dark_background"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Daily Health Entry"
+            android:textColor="@color/ns_teal_primary"
+            android:textSize="24sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Record today's rehabilitation symptoms and assistance needs."
+            android:textColor="@color/ns_text_secondary"
+            android:textSize="14sp" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:hint="Sleep Hours Last Night"
+            app:helperText="Required: enter 0 to 24 hours"
+            app:helperTextEnabled="true">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etSleepHours"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="numberDecimal"
+                android:minHeight="56dp" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <Switch
+            android:id="@+id/swMedicationTaken"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="12dp"
+            android:checked="false"
+            android:text="Medication Taken Today"
+            android:textColor="@color/ns_text_primary" />
+
+        <TextView
+            android:id="@+id/tvMobilityVal"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="Mobility Level: 5 / 10"
+            android:textColor="@color/ns_text_primary"
+            android:textSize="16sp" />
+
+        <SeekBar
+            android:id="@+id/sbMobility"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:max="10"
+            android:min="1"
+            android:progress="5" />
+
+        <TextView
+            android:id="@+id/tvPainVal"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Pain Level: 5 / 10"
+            android:textColor="@color/ns_text_primary"
+            android:textSize="16sp" />
+
+        <SeekBar
+            android:id="@+id/sbPain"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:max="10"
+            android:min="1"
+            android:progress="5" />
+
+        <TextView
+            android:id="@+id/tvFatigueVal"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Fatigue Level: 5 / 10"
+            android:textColor="@color/ns_text_primary"
+            android:textSize="16sp" />
+
+        <SeekBar
+            android:id="@+id/sbFatigue"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:max="10"
+            android:min="1"
+            android:progress="5" />
+
+        <TextView
+            android:id="@+id/tvSpasticityVal"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Spasticity / Stiffness: 5 / 10"
+            android:textColor="@color/ns_text_primary"
+            android:textSize="16sp" />
+
+        <SeekBar
+            android:id="@+id/sbSpasticity"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:max="10"
+            android:min="1"
+            android:progress="5" />
+
+        <TextView
+            android:id="@+id/tvMoodVal"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Mood &amp; Cognitive Focus: 5 / 10"
+            android:textColor="@color/ns_text_primary"
+            android:textSize="16sp" />
+
+        <SeekBar
+            android:id="@+id/sbMood"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:max="10"
+            android:min="1"
+            android:progress="5" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="Caregiver Assistance Needed"
+            android:textColor="@color/ns_text_primary"
+            android:textSize="16sp" />
+
+        <Spinner
+            android:id="@+id/spCaregiverAssistance"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="4dp"
+            android:backgroundTint="@color/ns_text_primary"
+            android:minHeight="56dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnPredictScore"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="20dp"
+            android:text="Save Today's Daily Log" />
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardPredictionResult"
+            style="@style/Widget.NeuroSync.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:id="@+id/tvPredictedScore"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/ns_teal_primary"
+                    android:textSize="26sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvPredictedBreakdown"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:textColor="@color/ns_text_primary"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="@string/medical_disclaimer"
+                    android:textColor="@color/ns_warning"
+                    android:textSize="12sp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+    </LinearLayout>
+</ScrollView>
