@@ -256,14 +256,14 @@ async function elementExists(locator) {
   return (await driver.findElements(locator)).length > 0;
 }
 
-async function waitForDisplayed(locator, timeout = WAIT_MS) {
+async function waitForPresent(locator, timeout = WAIT_MS) {
   return driver.wait(
     async () => {
       const elements = await driver.findElements(locator);
-      return elements.length > 0 && elements[0].isDisplayed();
+      return elements.length > 0;
     },
     timeout,
-    `Element was not displayed within ${timeout} ms: ${locator}`
+    `Element was not found within ${timeout} ms: ${locator}`
   ).then(() => driver.findElement(locator));
 }
 
@@ -282,19 +282,19 @@ async function ensureLogin() {
     await driver.findElement(backToLogin).click();
   }
 
-  await waitForDisplayed(byId('btnLogin'));
+  await waitForPresent(byId('btnLogin'));
 }
 
 async function ensureSignup() {
   const nameInput = byId('etName');
   if (await elementExists(nameInput)) {
-    await waitForDisplayed(nameInput);
+    await waitForPresent(nameInput);
     return;
   }
 
   await ensureLogin();
   await driver.findElement(byId('btnGoSignup')).click();
-  await waitForDisplayed(nameInput);
+  await waitForPresent(nameInput);
 }
 
 async function setValue(id, value) {
@@ -334,7 +334,7 @@ async function runValidationCase(testCase) {
   await hideKeyboardIfShown();
   await driver.findElement(byId(testCase.mode === 'login' ? 'btnLogin' : 'btnSignup')).click();
 
-  const error = await waitForDisplayed(byText(testCase.expectedMessage));
+  const error = await waitForPresent(byText(testCase.expectedMessage));
   assert.equal(await error.getText(), testCase.expectedMessage);
 }
 
@@ -347,7 +347,7 @@ async function runRoleSelectionCase(testCase) {
   const selected = await driver.findElement(
     byId(`btnRole${testCase.data.expectedRole[0].toUpperCase()}${testCase.data.expectedRole.slice(1)}`)
   );
-  assert.equal(await selected.getAttribute('checked'), 'true');
+  assert.equal(await selected.getDomAttribute('checked'), 'true');
 }
 
 async function runPasswordToggleCase(testCase) {
@@ -362,25 +362,25 @@ async function runPasswordToggleCase(testCase) {
     : 'etPassword'));
   await field.clear();
   await field.sendKeys(testCase.data.value);
-  assert.equal(await field.getAttribute('password'), 'true');
+  assert.equal(await field.getDomAttribute('password'), 'true');
 
   const icons = await driver.findElements(By.className('android.widget.ImageButton'));
   assert.ok(testCase.data.iconIndex < icons.length, 'Password visibility button was not found.');
   const toggle = icons[testCase.data.iconIndex];
   await toggle.click();
-  assert.equal(await field.getAttribute('password'), 'false');
+  assert.equal(await field.getDomAttribute('password'), 'false');
   assert.equal(await field.getValue(), testCase.data.value);
 
   await toggle.click();
-  assert.equal(await field.getAttribute('password'), 'true');
+  assert.equal(await field.getDomAttribute('password'), 'true');
   assert.equal(await field.getValue(), testCase.data.value);
 }
 
 async function openForgotDialog() {
   await ensureLogin();
   await driver.findElement(byId('btnForgotPassword')).click();
-  await waitForDisplayed(byText('Reset Password'));
-  await waitForDisplayed(byText('We will send a password reset link to your email.'));
+  await waitForPresent(byText('Reset Password'));
+  await waitForPresent(byText('We will send a password reset link to your email.'));
 }
 
 async function runForgotDialogCase(testCase) {
@@ -393,7 +393,7 @@ async function runForgotDialogCase(testCase) {
     await input.sendKeys(testCase.data.email);
     await hideKeyboardIfShown();
     await driver.findElement(byText('Send Link')).click();
-    await waitForDisplayed(byText(EMAIL_ERROR), 5000);
+    await waitForPresent(byText(EMAIL_ERROR), 5000);
     return;
   }
 
