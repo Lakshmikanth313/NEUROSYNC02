@@ -318,19 +318,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: |
-            mkdir -p "Test Results/appium"
-            appium --address 127.0.0.1 --port 4723 --base-path / > "$RUNNER_TEMP/appium-server.log" 2>&1 &
-            for attempt in $(seq 1 60); do
-              if curl --silent --fail http://127.0.0.1:4723/status > /dev/null; then
-                break
-              fi
-              sleep 2
-            done
-            curl --silent --fail http://127.0.0.1:4723/status > /dev/null
-            set -o pipefail
-            APP_PATH="$HOME/.neurosync_build/app/outputs/apk/debug/app-debug.apk" \
-              npm test --prefix appium-tests 2>&1 | tee "Test Results/appium/appium-tests.log"
+          script: bash scripts/ci/run-appium-tests.sh
 
       - name: Collect Appium logs
         if: always()
