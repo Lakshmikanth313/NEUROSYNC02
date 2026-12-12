@@ -271,7 +271,7 @@ async function ensureLogin() {
   const continueButton = byId('btnContinue');
   if (await elementExists(continueButton)) {
     const consent = await driver.findElement(byId('cbConsent'));
-    if ((await consent.getDomAttribute('checked')) !== 'true') {
+    if (!(await consent.isSelected())) {
       await consent.click();
     }
     await driver.findElement(continueButton).click();
