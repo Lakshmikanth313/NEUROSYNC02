@@ -434,6 +434,8 @@ if (process.argv.includes('--list-cases')) {
         'appium:newCommandTimeout': 180,
         ...(APP_PATH ? { 'appium:app': APP_PATH } : {})
       })
+      // Selenium 4.51 requires a browser name; an empty name selects Appium's native-app session.
+      .forBrowser('')
       .build();
     await driver.manage().setTimeouts({ implicit: 0, pageLoad: 20000, script: 10000 });
 

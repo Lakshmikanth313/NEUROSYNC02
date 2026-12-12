@@ -8,10 +8,10 @@ require patient credentials.
 
 ## Requirements
 
-- Node.js 18 or newer
+- Node.js 22 or newer
 - Android Studio with an Android emulator, or a connected Android phone
 - Android SDK platform tools (`adb`) and `adb` on `PATH`
-- Appium 2 and its UiAutomator2 driver
+- Appium 4 and its UiAutomator2 driver
 - A NeuroSync debug APK
 
 From the project root, build the debug APK (the app requires `SUPABASE_URL` and
