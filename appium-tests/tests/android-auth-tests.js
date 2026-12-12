@@ -269,7 +269,20 @@ async function waitForPresent(locator, timeout = WAIT_MS) {
 
 async function ensureLogin() {
   const continueButton = byId('btnContinue');
-  if (await elementExists(continueButton)) {
+  const loginButton = byId('btnLogin');
+  const backToLogin = byId('btnBackToLogin');
+  const initialScreen = await driver.wait(
+    async () => {
+      if (await elementExists(continueButton)) return 'consent';
+      if (await elementExists(loginButton)) return 'login';
+      if (await elementExists(backToLogin)) return 'signup';
+      return false;
+    },
+    30000,
+    'The app did not reach a consent, login, or sign-up screen.'
+  );
+
+  if (initialScreen === 'consent') {
     const consent = await driver.findElement(byId('cbConsent'));
     if (!(await consent.isSelected())) {
       await consent.click();
@@ -277,12 +290,11 @@ async function ensureLogin() {
     await driver.findElement(continueButton).click();
   }
 
-  const backToLogin = byId('btnBackToLogin');
-  if (await elementExists(backToLogin)) {
+  if (initialScreen === 'signup') {
     await driver.findElement(backToLogin).click();
   }
 
-  await waitForPresent(byId('btnLogin'));
+  await waitForPresent(loginButton, 30000);
 }
 
 async function ensureSignup() {
