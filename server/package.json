@@ -4,7 +4,6 @@
   "description": "Complete PostgreSQL SQL REST API server for NeuroSync platform",
   "main": "dist/server.js",
   "scripts": {
-    "build": "tsc",
     "build": "prisma generate && tsc",
     "start": "prisma db push && node dist/server.js",
     "dev": "prisma generate && prisma db push && ts-node-dev --respawn --transpile-only src/server.ts",
@@ -20,7 +19,8 @@
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
-    "jsonwebtoken": "^9.0.2"
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.24.13"
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",
