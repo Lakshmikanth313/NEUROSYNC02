@@ -223,4 +223,7 @@ jobs:
 
       - name: Enforce deployment and test thresholds
         if: always()
+        env:
+          BUILD_STATUS: ${{ steps.build.outcome == 'success' && 'PASS' || 'FAIL' }}
+          DEPLOYMENT_STATUS: ${{ steps.verify.outcome == 'success' && (steps.deployment-decision.outputs.expected != 'true' || steps.deploy.outcome == 'success') && 'PASS' || 'FAIL' }}
         run: python automation/utils/gate_results.py
