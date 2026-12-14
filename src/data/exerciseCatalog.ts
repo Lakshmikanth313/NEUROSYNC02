@@ -1,4 +1,14 @@
-import type { ExerciseDefinition } from '../types/neurosync';
+export interface ExerciseDefinition {
+  id: string;
+  title: string;
+  category: string;
+  description: string;
+  defaultSets: number;
+  defaultReps: number;
+  defaultDurationSec: number;
+  difficulty: 'easy' | 'medium' | 'hard';
+  supportsPoseTracking: boolean;
+}
 
 export const DEFAULT_EXERCISES: ExerciseDefinition[] = [
   {

@@ -1,15 +1,15 @@
-import type { RomMeasurement } from '../types/neurosync';
+import type { RomMeasurementRow } from '../types/database';
 
-export function buildRomTrendInsight(sessions: RomMeasurement[]): string {
+export function buildRomTrendInsight(sessions: RomMeasurementRow[]): string {
   const tracked = sessions
     .filter(
       (measurement) =>
         measurement &&
-        Number.isFinite(measurement.bestAngleDeg) &&
-        Boolean(measurement.measuredAt) &&
-        !Number.isNaN(Date.parse(measurement.measuredAt)),
+        Number.isFinite(measurement.best_angle_deg) &&
+        Boolean(measurement.measured_at) &&
+        !Number.isNaN(Date.parse(measurement.measured_at)),
     )
-    .sort((a, b) => Date.parse(a.measuredAt) - Date.parse(b.measuredAt));
+    .sort((a, b) => Date.parse(a.measured_at) - Date.parse(b.measured_at));
 
   if (tracked.length < 2) {
     return 'Not enough data yet';
@@ -17,8 +17,8 @@ export function buildRomTrendInsight(sessions: RomMeasurement[]): string {
 
   const first = tracked[0];
   const latest = tracked[tracked.length - 1];
-  const firstRom = Math.round(first.bestAngleDeg);
-  const latestRom = Math.round(latest.bestAngleDeg);
+  const firstRom = Math.round(first.best_angle_deg);
+  const latestRom = Math.round(latest.best_angle_deg);
 
   let change: string;
   if (latestRom > firstRom) {
@@ -29,7 +29,7 @@ export function buildRomTrendInsight(sessions: RomMeasurement[]): string {
     change = `remained at ${latestRom}° since the first measurement`;
   }
 
-  const elapsedMs = Math.max(0, Date.parse(latest.measuredAt) - Date.parse(first.measuredAt));
+  const elapsedMs = Math.max(0, Date.parse(latest.measured_at) - Date.parse(first.measured_at));
   const elapsedDays = Math.floor(elapsedMs / (24 * 60 * 60 * 1000));
   const elapsedWeeks = Math.floor(elapsedDays / 7);
   const period =

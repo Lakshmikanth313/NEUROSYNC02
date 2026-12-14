@@ -1,200 +1,172 @@
-import React, { useState } from 'react';
-import {
-  Activity,
-  ClipboardCheck,
-  Dumbbell,
-  LayoutDashboard,
-  LogOut,
-  ShieldCheck,
-} from 'lucide-react';
-import { AssessmentsView } from './components/assessments/AssessmentsView';
-import { AuthScreen } from './components/auth/AuthScreen';
-import { ConsentScreen } from './components/auth/ConsentScreen';
-import { OnboardingScreen } from './components/auth/OnboardingScreen';
-import { CarePortalView } from './components/care/CarePortalView';
-import { DashboardView } from './components/dashboard/DashboardView';
-import { CarePrivacyView } from './components/profile/CarePrivacyView';
-import { DailyCheckinView } from './components/rehab/DailyCheckinView';
-import { DoctorReportsView } from './components/rehab/DoctorReportsView';
-import { HealthHistoryView } from './components/rehab/HealthHistoryView';
-import { RehabView } from './components/rehab/RehabView';
-import { useNeuroSyncState } from './hooks/useNeuroSyncState';
-import { neurosyncStore } from './services/neurosyncStore';
+import React, { Suspense, lazy } from 'react';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { ProtectedRoute } from './components/ProtectedRoute';
+import { useAuth } from './context/AuthContext';
+import { ConsentPage } from './pages/ConsentPage';
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
+import { LoginPage } from './pages/LoginPage';
+import { OnboardingPage } from './pages/OnboardingPage';
+import { ResetPasswordPage } from './pages/ResetPasswordPage';
+import { SignupPage } from './pages/SignupPage';
 
-type PatientTab = 'dashboard' | 'rehab' | 'assessments' | 'privacy';
-type PatientSubView = 'none' | 'daily_checkin' | 'health_history' | 'doctor_reports';
+const DashboardPage = lazy(() =>
+  import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })),
+);
+const CheckInPage = lazy(() =>
+  import('./pages/CheckInPage').then((m) => ({ default: m.CheckInPage })),
+);
+const AssessmentsPage = lazy(() =>
+  import('./pages/AssessmentsPage').then((m) => ({ default: m.AssessmentsPage })),
+);
+const RehabPage = lazy(() =>
+  import('./pages/RehabPage').then((m) => ({ default: m.RehabPage })),
+);
+const HealthHistoryPage = lazy(() =>
+  import('./pages/HealthHistoryPage').then((m) => ({ default: m.HealthHistoryPage })),
+);
+const DoctorReportsPage = lazy(() =>
+  import('./pages/DoctorReportsPage').then((m) => ({ default: m.DoctorReportsPage })),
+);
+const CarePrivacyPage = lazy(() =>
+  import('./pages/CarePrivacyPage').then((m) => ({ default: m.CarePrivacyPage })),
+);
+const CarePortalPage = lazy(() =>
+  import('./pages/CarePortalPage').then((m) => ({ default: m.CarePortalPage })),
+);
+const CameraRomPage = lazy(() =>
+  import('./pages/CameraRomPage').then((m) => ({ default: m.CameraRomPage })),
+);
+const LegalInfoPage = lazy(() =>
+  import('./pages/LegalInfoPage').then((m) => ({ default: m.LegalInfoPage })),
+);
 
-export const App: React.FC = () => {
-  const state = useNeuroSyncState();
-  const [consentAccepted, setConsentAccepted] = useState<boolean>(() =>
-    neurosyncStore.isConsentAccepted(),
-  );
-  const [activeTab, setActiveTab] = useState<PatientTab>('dashboard');
-  const [subView, setSubView] = useState<PatientSubView>('none');
-
-  if (!consentAccepted) {
+const RoleHomeRedirect: React.FC = () => {
+  const { user, profile, loading } = useAuth();
+  if (loading) {
     return (
-      <ConsentScreen
-        onAccept={() => {
-          neurosyncStore.acceptInitialConsent();
-          setConsentAccepted(true);
-        }}
-      />
+      <div className="min-h-screen bg-[#0A0E1A] flex items-center justify-center text-sm text-[#B0BDCE]">
+        Loading...
+      </div>
     );
   }
-
-  const currentUser = state.currentUserId
-    ? state.users.find((u) => u.id === state.currentUserId) ?? null
-    : null;
-
-  if (!currentUser) {
-    return <AuthScreen />;
+  if (!user) return <Navigate to="/login" replace />;
+  if (profile?.role === 'therapist' || profile?.role === 'caregiver') {
+    return <Navigate to="/care-portal" replace />;
   }
+  return <Navigate to="/dashboard" replace />;
+};
 
-  if (currentUser.role === 'therapist' || currentUser.role === 'caregiver') {
-    return <CarePortalView user={currentUser} />;
-  }
+const RouteFallback: React.FC = () => (
+  <div className="min-h-screen bg-[#0A0E1A] flex items-center justify-center text-sm text-[#B0BDCE]">
+    Loading view...
+  </div>
+);
 
-  const patientProfile = state.patientProfiles.find((p) => p.userId === currentUser.id) ?? null;
-  if (!patientProfile) {
-    return <OnboardingScreen user={currentUser} />;
-  }
-
-  const openTab = (tab: PatientTab) => {
-    setActiveTab(tab);
-    setSubView('none');
-  };
-
-  const navItems: Array<{ id: PatientTab; label: string; icon: React.ReactNode }> = [
-    { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard className="h-4 w-4" /> },
-    { id: 'rehab', label: 'Rehab', icon: <Dumbbell className="h-4 w-4" /> },
-    { id: 'assessments', label: 'Assessments', icon: <ClipboardCheck className="h-4 w-4" /> },
-    { id: 'privacy', label: 'Care & Privacy', icon: <ShieldCheck className="h-4 w-4" /> },
-  ];
-
+export const App: React.FC = () => {
   return (
-    <div className="min-h-screen bg-[#0A0E1A] text-[#E8EDF5] pb-20 md:pb-8">
-      {/* 3-Zone Top Bar */}
-      <header className="no-print sticky top-0 z-30 border-b border-[#2A354D] bg-[#111827]/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-          {/* Left: Brand */}
-          <button
-            type="button"
-            onClick={() => openTab('dashboard')}
-            className="flex items-center gap-2.5 text-left cursor-pointer"
-          >
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#00BFA5]/15 border border-[#00BFA5]/40">
-              <Activity className="h-5 w-5 text-[#00BFA5]" />
-            </div>
-            <div>
-              <span className="block text-sm font-bold tracking-tight text-[#E8EDF5]">
-                NeuroSync
-              </span>
-              <span className="block text-[11px] text-[#B0BDCE]">Recovery Workspace</span>
-            </div>
-          </button>
+    <Suspense fallback={<RouteFallback />}>
+      <Routes>
+        <Route path="/" element={<RoleHomeRedirect />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/signup" element={<SignupPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
+        <Route path="/privacy-policy" element={<LegalInfoPage mode="privacy" />} />
+        <Route path="/medical-disclaimer" element={<LegalInfoPage mode="disclaimer" />} />
 
-          {/* Center: Desktop Nav */}
-          <nav className="hidden md:flex items-center gap-1 rounded-xl border border-[#2A354D] bg-[#0A0E1A] p-1">
-            {navItems.map((item) => {
-              const active = activeTab === item.id && subView === 'none';
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => openTab(item.id)}
-                  className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                    active
-                      ? 'bg-[#00BFA5] text-[#0A0E1A]'
-                      : 'text-[#B0BDCE] hover:text-[#E8EDF5]'
-                  }`}
-                >
-                  {item.icon}
-                  {item.label}
-                </button>
-              );
-            })}
-          </nav>
+        <Route
+          path="/consent"
+          element={
+            <ProtectedRoute allowedRoles={['patient']} skipConsentCheck skipOnboardingCheck>
+              <ConsentPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/onboarding"
+          element={
+            <ProtectedRoute allowedRoles={['patient']} skipOnboardingCheck>
+              <OnboardingPage />
+            </ProtectedRoute>
+          }
+        />
 
-          {/* Right: Patient Identity & Sign Out */}
-          <div className="flex items-center gap-3">
-            <div className="hidden text-right sm:block">
-              <p className="text-xs font-semibold text-[#E8EDF5]">{currentUser.fullName}</p>
-              <p className="text-[11px] text-[#B0BDCE] capitalize">
-                {patientProfile.affectedSide} side recovery
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => neurosyncStore.signOut()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#2A354D] bg-[#1A2235] px-3 py-1.5 text-xs font-medium text-[#E8EDF5] hover:bg-[#222D45] cursor-pointer"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Sign Out</span>
-            </button>
-          </div>
-        </div>
-      </header>
+        <Route
+          path="/dashboard"
+          element={
+            <ProtectedRoute allowedRoles={['patient']}>
+              <DashboardPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/check-in"
+          element={
+            <ProtectedRoute allowedRoles={['patient']}>
+              <CheckInPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/assessments"
+          element={
+            <ProtectedRoute allowedRoles={['patient']}>
+              <AssessmentsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/rehab"
+          element={
+            <ProtectedRoute allowedRoles={['patient']}>
+              <RehabPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/rehab/history"
+          element={
+            <ProtectedRoute allowedRoles={['patient']}>
+              <HealthHistoryPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/rehab/reports"
+          element={
+            <ProtectedRoute allowedRoles={['patient']}>
+              <DoctorReportsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/rehab/camera"
+          element={
+            <ProtectedRoute allowedRoles={['patient']}>
+              <CameraRomPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/care"
+          element={
+            <ProtectedRoute allowedRoles={['patient']}>
+              <CarePrivacyPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/care-portal"
+          element={
+            <ProtectedRoute allowedRoles={['therapist', 'caregiver']}>
+              <CarePortalPage />
+            </ProtectedRoute>
+          }
+        />
 
-      {/* Main Content */}
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-        {subView === 'daily_checkin' ? (
-          <DailyCheckinView
-            patientId={currentUser.id}
-            onBack={() => setSubView('none')}
-          />
-        ) : subView === 'health_history' ? (
-          <HealthHistoryView
-            patientId={currentUser.id}
-            onBack={() => setSubView('none')}
-          />
-        ) : subView === 'doctor_reports' ? (
-          <DoctorReportsView
-            patientId={currentUser.id}
-            onBack={() => setSubView('none')}
-          />
-        ) : activeTab === 'dashboard' ? (
-          <DashboardView
-            patientId={currentUser.id}
-            showDailyCheckinButton
-            onOpenDailyCheckin={() => setSubView('daily_checkin')}
-            onOpenRehab={() => openTab('rehab')}
-          />
-        ) : activeTab === 'rehab' ? (
-          <RehabView
-            patientId={currentUser.id}
-            onOpenDailyCheckin={() => setSubView('daily_checkin')}
-            onOpenAssessments={() => openTab('assessments')}
-            onOpenHealthHistory={() => setSubView('health_history')}
-            onOpenDoctorReports={() => setSubView('doctor_reports')}
-          />
-        ) : activeTab === 'assessments' ? (
-          <AssessmentsView patientId={currentUser.id} defaultPerformer="self" />
-        ) : (
-          <CarePrivacyView patientId={currentUser.id} />
-        )}
-      </main>
-
-      {/* Mobile Bottom Navigation */}
-      <nav className="no-print fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-[#2A354D] bg-[#111827]/95 py-2 backdrop-blur md:hidden">
-        {navItems.map((item) => {
-          const active = activeTab === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => openTab(item.id)}
-              className={`flex flex-col items-center gap-1 px-3 py-1 text-[11px] font-medium cursor-pointer ${
-                active ? 'text-[#00BFA5]' : 'text-[#B0BDCE]'
-              }`}
-            >
-              {item.icon}
-              <span>{item.label}</span>
-            </button>
-          );
-        })}
-      </nav>
-    </div>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Suspense>
   );
 };
 

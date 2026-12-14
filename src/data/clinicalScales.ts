@@ -1,4 +1,4 @@
-import type { ScaleKey } from '../types/neurosync';
+import type { ScaleKey } from '../types/database';
 
 export interface ScaleOption {
   label: string;

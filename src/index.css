@@ -174,3 +174,22 @@ textarea:focus-visible {
     display: none !important;
   }
 }
+
+html.ns-large-text {
+  font-size: 18px;
+}
+
+html.ns-high-contrast {
+  --ns-dark-background: #000000;
+  --ns-surface: #0B0F1A;
+  --ns-card-surface: #0E1526;
+  --ns-card-elevated: #17223B;
+  --ns-text-primary: #FFFFFF;
+  --ns-text-secondary: #E2E8F0;
+  --ns-divider: #64748B;
+}
+
+.ns-touch-target {
+  min-height: 44px;
+  min-width: 44px;
+}
