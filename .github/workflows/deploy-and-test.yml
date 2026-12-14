@@ -55,7 +55,7 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: |
-            web/package-lock.json
+            package-lock.json
             automation/package-lock.json
 
       - name: Set up Python
@@ -75,18 +75,18 @@ jobs:
         with:
           chrome-version: stable
 
-      - name: Install web dependencies
+      - name: Install application dependencies
         id: install-web
         continue-on-error: true
-        run: npm ci --prefix web
+        run: npm ci
 
-      - name: Run web static analysis
+      - name: Run application static analysis
         id: lint-web
         if: always() && steps.install-web.outcome == 'success'
         continue-on-error: true
-        run: npm run lint --prefix web
+        run: npm run lint
 
-      - name: Build web application
+      - name: Build full NeuroSync application
         id: build
         if: always() && steps.install-web.outcome == 'success'
         continue-on-error: true
@@ -96,15 +96,17 @@ jobs:
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdvdHRiZHpsbXh0dWl5d2lldWl2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5ODc2NzcsImV4cCI6MjExMjU2MzY3N30.MA-4FkscJsODUASajlxaqEwqHFodlYSomsDtkt9Tq7g' }}
           VITE_BASE_PATH: /${{ github.event.repository.name }}/
         run: |
-          npm run build --prefix web
-          test -s web/dist/index.html
+          npm run build
+          test -s dist/index.html
+          test -s dist/404.html
+          test -n "$(find dist/assets -maxdepth 1 -name 'CameraRomPage-*.js' -print -quit)"
 
       - name: Upload built site for evidence
         if: always() && steps.build.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: github-pages-site-${{ github.run_id }}-${{ github.run_attempt }}
-          path: web/dist/
+          path: dist/
           if-no-files-found: warn
           retention-days: 30
 
@@ -128,7 +130,7 @@ jobs:
         if: steps.build.outcome == 'success' && steps.deployment-decision.outputs.expected == 'true'
         uses: actions/upload-pages-artifact@v3
         with:
-          path: web/dist
+          path: dist
 
       - name: Wait for Pages artifact indexing
         if: steps.build.outcome == 'success' && steps.deployment-decision.outputs.expected == 'true'

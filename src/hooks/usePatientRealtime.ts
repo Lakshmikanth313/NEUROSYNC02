@@ -25,6 +25,7 @@ export function usePatientRealtime(patientId: string | null | undefined): Realti
         table === 'daily_logs' ||
         table === 'exercise_sessions' ||
         table === 'clinical_assessments' ||
+        table === 'recovery_index_history' ||
         table === 'consents'
       ) {
         void queryClient.invalidateQueries({ queryKey: ['patient', patientId, 'recovery_index'] });
@@ -66,6 +67,16 @@ export function usePatientRealtime(patientId: string | null | undefined): Realti
         {
           event: '*',
           schema: 'public',
+          table: 'recovery_index_history',
+          filter: `patient_id=eq.${patientId}`,
+        },
+        () => invalidatePatientQueries('recovery_index_history'),
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
           table: 'recovery_index',
           filter: `patient_id=eq.${patientId}`,
         },
@@ -100,6 +111,46 @@ export function usePatientRealtime(patientId: string | null | undefined): Realti
         'postgres_changes',
         { event: '*', schema: 'public', table: 'rehab_plans', filter: `patient_id=eq.${patientId}` },
         () => invalidatePatientQueries('rehab_plans'),
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'rehab_plan_completions',
+          filter: `patient_id=eq.${patientId}`,
+        },
+        () => invalidatePatientQueries('rehab_plan_completions'),
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'doctor_reports',
+          filter: `patient_id=eq.${patientId}`,
+        },
+        () => invalidatePatientQueries('doctor_reports'),
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'invite_codes',
+          filter: `patient_id=eq.${patientId}`,
+        },
+        () => invalidatePatientQueries('invite_codes'),
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'patient_profiles',
+          filter: `user_id=eq.${patientId}`,
+        },
+        () => invalidatePatientQueries('patient_profiles'),
       )
       .subscribe((channelStatus) => {
         if (channelStatus === 'SUBSCRIBED') {

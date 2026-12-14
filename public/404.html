@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NeuroSync</title>
+  </head>
+  <body>
+    <script>
+      (function () {
+        var pathParts = window.location.pathname.split('/').filter(Boolean);
+        var repoName = pathParts[0] || '';
+        var repoBase = '/' + repoName + '/';
+        var route = window.location.pathname.slice(repoBase.length);
+        var query = window.location.search
+          ? '&' + window.location.search.slice(1)
+          : '';
+        window.location.replace(
+          repoBase + '?p=' +
+            encodeURIComponent(route) + query + window.location.hash
+        );
+      })();
+    </script>
+  </body>
+</html>

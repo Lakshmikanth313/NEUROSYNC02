@@ -34,10 +34,10 @@ const cases = [
     expected: 'Sign in heading, email and password inputs, submit button, create-account and password-reset links are visible.',
     run: async (driver, baseUrl) => {
       await openRoute(driver, baseUrl, 'login');
-      await expectHeading(driver, 'Sign in');
-      assert.equal(await driver.findElement(By.id('email')).isDisplayed(), true);
-      assert.equal(await driver.findElement(By.id('password')).isDisplayed(), true);
-      assert.equal(await driver.findElement(By.css('form button[type="submit"]')).getText(), 'Sign in');
+      await expectHeading(driver, 'Sign in to NeuroSync');
+      assert.equal(await driver.findElement(By.id('login-email')).isDisplayed(), true);
+      assert.equal(await driver.findElement(By.id('login-password')).isDisplayed(), true);
+      assert.equal(await driver.findElement(By.css('form button[type="submit"]')).getText(), 'Sign In');
       assert.equal(await driver.findElement(By.css('a[href$="/signup"]')).isDisplayed(), true);
       assert.equal(await driver.findElement(By.css('a[href$="/forgot-password"]')).isDisplayed(), true);
     },
@@ -51,11 +51,12 @@ const cases = [
     expected: 'Create account heading and all required signup inputs are visible without submitting data.',
     run: async (driver, baseUrl) => {
       await openRoute(driver, baseUrl, 'signup');
-      await expectHeading(driver, 'Create your account');
-      for (const id of ['full-name', 'role', 'email', 'password', 'confirm-password']) {
+      await expectHeading(driver, 'Create NeuroSync Account');
+      for (const id of ['signup-name', 'signup-email', 'signup-password', 'signup-confirm']) {
         assert.equal(await driver.findElement(By.id(id)).isDisplayed(), true, `Expected visible #${id} control.`);
       }
-      assert.equal(await driver.findElement(By.css('form button[type="submit"]')).getText(), 'Create account');
+      assert.equal(await driver.findElements(By.css('form button[type="button"]')).then((buttons) => buttons.length), 3);
+      assert.equal(await driver.findElement(By.css('form button[type="submit"]')).getText(), 'Create Account');
     },
   },
   {
@@ -68,8 +69,8 @@ const cases = [
     run: async (driver, baseUrl) => {
       await openRoute(driver, baseUrl, 'forgot-password');
       await expectHeading(driver, 'Reset your password');
-      assert.equal(await driver.findElement(By.id('email')).isDisplayed(), true);
-      assert.equal(await driver.findElement(By.css('form button[type="submit"]')).getText(), 'Send reset link');
+      assert.equal(await driver.findElement(By.id('forgot-email')).isDisplayed(), true);
+      assert.equal(await driver.findElement(By.css('form button[type="submit"]')).getText(), 'Send Reset Link');
     },
   },
   {
@@ -77,12 +78,12 @@ const cases = [
     module: 'Authorization',
     name: 'Unauthenticated patient route redirects to sign in',
     preconditions: 'Fresh browser session with no NeuroSync authentication data.',
-    steps: 'Open /patient/dashboard and wait for the public authentication screen.',
+    steps: 'Open /dashboard and wait for the public authentication screen.',
     expected: 'The protected patient route redirects to /login and displays the Sign in heading.',
     run: async (driver, baseUrl) => {
-      await openRoute(driver, baseUrl, 'patient/dashboard');
+      await openRoute(driver, baseUrl, 'dashboard');
       await driver.wait(async () => new URL(await driver.getCurrentUrl()).pathname.endsWith('/login'), 25000);
-      await expectHeading(driver, 'Sign in');
+      await expectHeading(driver, 'Sign in to NeuroSync');
     },
   },
 ];

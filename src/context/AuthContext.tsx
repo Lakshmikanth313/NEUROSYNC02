@@ -31,6 +31,11 @@ interface SaveConsentParams {
   notifications: boolean;
 }
 
+function appRedirectUrl(route: string): string {
+  const baseUrl = new URL(import.meta.env.BASE_URL, window.location.origin);
+  return new URL(route.replace(/^\/+/, ''), baseUrl).toString();
+}
+
 interface AuthContextValue {
   session: Session | null;
   user: User | null;
@@ -181,6 +186,39 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [loadUserRecords]);
 
+  useEffect(() => {
+    if (!user || !supabase) return;
+
+    const client = supabase;
+    const channel = client
+      .channel(`account-records-${user.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'consents',
+          filter: `user_id=eq.${user.id}`,
+        },
+        () => void loadUserRecords(user),
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'patient_profiles',
+          filter: `user_id=eq.${user.id}`,
+        },
+        () => void loadUserRecords(user),
+      )
+      .subscribe();
+
+    return () => {
+      void client.removeChannel(channel);
+    };
+  }, [loadUserRecords, user]);
+
   const signUp = async ({ fullName, email, password, role }: SignUpParams) => {
     const client = requireSupabase();
     const { data, error } = await client.auth.signUp({
@@ -191,7 +229,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           full_name: fullName.trim(),
           role,
         },
-        emailRedirectTo: `${window.location.origin}/login`,
+        emailRedirectTo: appRedirectUrl('login'),
       },
     });
     if (error) {
@@ -226,7 +264,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const sendPasswordReset = async (email: string) => {
     const client = requireSupabase();
     const { error } = await client.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
-      redirectTo: `${window.location.origin}/reset-password`,
+      redirectTo: appRedirectUrl('reset-password'),
     });
     if (error) {
       throw new Error(formatHumanError(error));

@@ -13,9 +13,32 @@ Stroke rehabilitation and recovery tracking platform rebuilt as a React, TypeScr
 
 ## Development
 
+Create a root-level `.env.local` with the Supabase project URL and public anon key:
+
+```env
+VITE_SUPABASE_URL=https://gottbdzlmxtuiywieuiv.supabase.co
+VITE_SUPABASE_ANON_KEY=your-public-anon-key
+```
+
+Never put a Supabase `service_role` key in a browser environment. The browser app uses the anon key and the signed-in user's session; table access is enforced by Supabase grants and row-level security.
+
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
-Runs the development server on `http://0.0.0.0:3000`.
+Runs the development server on `http://localhost:3000`.
+
+## Live website and backend setup
+
+The GitHub Pages workflow builds the full application in `src/`, including the patient and care-team portals, clinical assessments, check-ins, rehab plans, live camera posture/ROM tracking, and gallery-photo ROM analysis. Camera video and selected photos are processed on-device; only measured rehabilitation data is saved to Supabase.
+
+Before using email confirmation or password recovery on Pages, configure Supabase **Authentication → URL Configuration**:
+
+- Site URL: `https://lakshmikanth313.github.io/NEUROSYNC02/`
+- Additional redirect URL: `https://lakshmikanth313.github.io/NEUROSYNC02/**`
+- For local testing, also allow `http://localhost:3000/**`
+
+Run `supabase/care_privacy_migration.sql` in the Supabase SQL Editor after the app's base schema and recovery-engine migrations. The migration is repeatable and adds the realtime publication entries used by alerts, care-team links, consent, patient profiles, recovery data, reports, and rehab records. The migration cannot be applied from the browser app's anon key; use the Supabase SQL Editor as a project administrator.
+
+The web client can verify public configuration and schema reachability, but authenticated row access, RLS behavior, email delivery, storage policies, and realtime delivery must be validated with a real signed-in account in the Supabase project.
