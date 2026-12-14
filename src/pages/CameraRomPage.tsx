@@ -19,7 +19,13 @@ import { useAuth } from '../context/AuthContext';
 import { POSE_EXERCISES } from '../data/exerciseCatalog';
 import { usePatientDashboardQueries } from '../hooks/usePatientData';
 import { usePatientRealtime } from '../hooks/usePatientRealtime';
-import { formatHumanError, requireSupabase } from '../lib/supabase';
+import {
+  assertRpcSuccess,
+  formatHumanError,
+  isMissingRpcFunctionError,
+  refreshRecoveryIndex,
+  requireSupabase,
+} from '../lib/supabase';
 import {
   angleDegrees,
   getPoseExerciseDefinition,
@@ -543,12 +549,12 @@ export const CameraRomPage: React.FC = () => {
         completed_at: nowIso,
       };
 
-      const { error: rpcError } = await client.rpc('save_camera_session', {
+      const { data: sessionResult, error: rpcError } = await client.rpc('save_camera_session', {
         p_payload: rpcPayload,
       });
 
-      if (rpcError) {
-        console.warn('[NeuroSync] save_camera_session RPC fallback:', rpcError.message);
+      if (rpcError && isMissingRpcFunctionError(rpcError)) {
+        console.warn('[NeuroSync] save_camera_session RPC unavailable; using table fallback:', rpcError);
         const { data: sessRow, error: sessError } = await client
           .from('exercise_sessions')
           .insert({
@@ -594,13 +600,15 @@ export const CameraRomPage: React.FC = () => {
           measured_at: nowIso,
         });
         if (romError) throw new Error(formatHumanError(romError));
+      } else {
+        assertRpcSuccess(sessionResult, rpcError);
       }
 
-      await client.rpc('recompute_recovery_index', { patient_uuid: user.id });
+      const recoveryWarning = await refreshRecoveryIndex(client, user.id);
       void queryClient.invalidateQueries({ queryKey: ['patient', user.id] });
       stopCamera();
       setSaveNotice(
-        `Camera session saved (${repsCount} reps, peak ${metrics.bestAngleDeg}°). Synced to dashboard.`,
+        `Camera session saved (${repsCount} reps, peak ${metrics.bestAngleDeg}°). Synced to dashboard.${recoveryWarning ? ` ${recoveryWarning}` : ''}`,
       );
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : 'Unable to save camera session.');
@@ -633,12 +641,12 @@ export const CameraRomPage: React.FC = () => {
         measured_at: nowIso,
       };
 
-      const { error: rpcError } = await client.rpc('save_photo_measurement', {
+      const { data: photoResult, error: rpcError } = await client.rpc('save_photo_measurement', {
         p_payload: photoPayload,
       });
 
-      if (rpcError) {
-        console.warn('[NeuroSync] save_photo_measurement RPC fallback:', rpcError.message);
+      if (rpcError && isMissingRpcFunctionError(rpcError)) {
+        console.warn('[NeuroSync] save_photo_measurement RPC unavailable; using table fallback:', rpcError);
         const { error: insError } = await client.from('rom_measurements').insert({
           patient_id: user.id,
           client_request_id: requestId,
@@ -655,6 +663,8 @@ export const CameraRomPage: React.FC = () => {
           measured_at: nowIso,
         });
         if (insError) throw new Error(formatHumanError(insError));
+      } else {
+        assertRpcSuccess(photoResult, rpcError);
       }
 
       void queryClient.invalidateQueries({ queryKey: ['patient', user.id, 'rom_measurements'] });

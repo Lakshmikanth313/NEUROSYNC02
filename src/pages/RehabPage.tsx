@@ -14,7 +14,7 @@ import { useAuth } from '../context/AuthContext';
 import { DEFAULT_EXERCISES, type ExerciseDefinition, exerciseDisplayName } from '../data/exerciseCatalog';
 import { usePatientDashboardQueries } from '../hooks/usePatientData';
 import { usePatientRealtime } from '../hooks/usePatientRealtime';
-import { formatHumanError, requireSupabase } from '../lib/supabase';
+import { formatHumanError, refreshRecoveryIndex, requireSupabase } from '../lib/supabase';
 import type { RehabPlanCompletionRow } from '../types/database';
 
 export const RehabPage: React.FC = () => {
@@ -103,10 +103,12 @@ export const RehabPage: React.FC = () => {
         completed_at: new Date().toISOString(),
       });
       if (error) throw new Error(formatHumanError(error));
-      await client.rpc('recompute_recovery_index', { patient_uuid: user.id });
+      return await refreshRecoveryIndex(client, user.id);
     },
-    onSuccess: () => {
-      setFeedback(`Logged ${modalExercise?.title ?? 'exercise'} session.`);
+    onSuccess: (recoveryWarning) => {
+      setFeedback(
+        `Logged ${modalExercise?.title ?? 'exercise'} session.${recoveryWarning ? ` ${recoveryWarning}` : ''}`,
+      );
       setErrorMsg(null);
       setModalExercise(null);
       void queryClient.invalidateQueries({ queryKey: ['patient', user?.id, 'exercise_sessions'] });

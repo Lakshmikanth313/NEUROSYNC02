@@ -20,7 +20,7 @@ interface LayoutProps {
 }
 
 export const Layout: React.FC<LayoutProps> = ({ children, realtimeStatus = 'live' }) => {
-  const { profile, signOut } = useAuth();
+  const { profile, signOut, accountDataError } = useAuth();
   const navigate = useNavigate();
 
   const [largeText, setLargeText] = useState<boolean>(() => {
@@ -156,7 +156,17 @@ export const Layout: React.FC<LayoutProps> = ({ children, realtimeStatus = 'live
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">{children}</main>
+      <main className="mx-auto max-w-7xl space-y-4 px-4 py-6 sm:px-6">
+        {accountDataError && (
+          <div
+            role="alert"
+            className="rounded-xl border border-[#FF8A8A]/40 bg-[#FF8A8A]/10 px-4 py-3 text-sm text-[#FFB3B3]"
+          >
+            {accountDataError}
+          </div>
+        )}
+        {children}
+      </main>
 
       <nav
         aria-label="Mobile navigation"

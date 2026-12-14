@@ -15,7 +15,7 @@ import { useAuth } from '../context/AuthContext';
 import { CLINICAL_SCALES, calculateScaleTotal } from '../data/clinicalScales';
 import { usePatientDashboardQueries } from '../hooks/usePatientData';
 import { usePatientRealtime } from '../hooks/usePatientRealtime';
-import { formatHumanError, requireSupabase } from '../lib/supabase';
+import { assertRpcSuccess, formatHumanError, refreshRecoveryIndex, requireSupabase } from '../lib/supabase';
 import type { ClinicalAssessmentRow, ScaleKey } from '../types/database';
 
 const DRAFT_PREFIX = 'ns_supabase_assessment_draft_';
@@ -110,12 +110,10 @@ export const AssessmentsPage: React.FC = () => {
 
       let finalRow = inserted as ClinicalAssessmentRow;
       if (!finalRow.server_validated) {
-        const { error: valRpcErr } = await client.rpc('validate_clinical_assessment', {
+        const { data: validationResult, error: valRpcErr } = await client.rpc('validate_clinical_assessment', {
           assessment_uuid: finalRow.id,
         });
-        if (valRpcErr) {
-          throw new Error(formatHumanError(valRpcErr));
-        }
+        assertRpcSuccess(validationResult, valRpcErr);
         const { data: refreshed, error: refreshErr } = await client
           .from('clinical_assessments')
           .select(
@@ -131,14 +129,14 @@ export const AssessmentsPage: React.FC = () => {
         throw new Error(finalRow.validation_error);
       }
 
-      await client.rpc('recompute_recovery_index', { patient_uuid: user.id });
+      const recoveryWarning = await refreshRecoveryIndex(client, user.id);
       removeDraft(user.id, activeScale);
-      return finalRow;
+      return { row: finalRow, recoveryWarning };
     },
-    onSuccess: (row) => {
+    onSuccess: ({ row, recoveryWarning }) => {
       setServerResult(row);
       setActiveScale(null);
-      setSubmitError(null);
+      setSubmitError(recoveryWarning);
       void queryClient.invalidateQueries({
         queryKey: ['patient', user?.id, 'clinical_assessments'],
       });

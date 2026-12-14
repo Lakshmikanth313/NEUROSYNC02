@@ -18,7 +18,7 @@ import { Layout } from '../components/Layout';
 import { useAuth } from '../context/AuthContext';
 import { usePatientDashboardQueries } from '../hooks/usePatientData';
 import { usePatientRealtime } from '../hooks/usePatientRealtime';
-import { formatHumanError, requireSupabase } from '../lib/supabase';
+import { assertRpcSuccess, formatHumanError, requireSupabase } from '../lib/supabase';
 import type { CareTeamRow, InviteCodeRow, ProfileRow } from '../types/database';
 import { validateConfirmPassword, validatePassword } from '../utils/validation';
 
@@ -101,8 +101,17 @@ export const CarePrivacyPage: React.FC = () => {
   const generateCodeMutation = useMutation({
     mutationFn: async () => {
       const client = requireSupabase();
-      const { error } = await client.rpc('generate_invite_code');
-      if (error) throw new Error(formatHumanError(error));
+      const { data, error } = await client.rpc('generate_invite_code');
+      const result = assertRpcSuccess(data, error);
+      if (
+        typeof result !== 'object' ||
+        result === null ||
+        !('code' in result) ||
+        typeof result.code !== 'string' ||
+        !/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/.test(result.code)
+      ) {
+        throw new Error('The database did not return a valid invite code. Please try again.');
+      }
     },
     onSuccess: () => {
       setErrorMsg(null);
@@ -114,8 +123,8 @@ export const CarePrivacyPage: React.FC = () => {
   const revokeCodeMutation = useMutation({
     mutationFn: async () => {
       const client = requireSupabase();
-      const { error } = await client.rpc('revoke_invite_code');
-      if (error) throw new Error(formatHumanError(error));
+      const { data, error } = await client.rpc('revoke_invite_code');
+      assertRpcSuccess(data, error);
     },
     onSuccess: () => {
       setErrorMsg(null);
@@ -127,8 +136,8 @@ export const CarePrivacyPage: React.FC = () => {
   const ackOneMutation = useMutation({
     mutationFn: async (alertId: string) => {
       const client = requireSupabase();
-      const { error } = await client.rpc('acknowledge_alert', { alert_uuid: alertId });
-      if (error) throw new Error(formatHumanError(error));
+      const { data, error } = await client.rpc('acknowledge_alert', { alert_uuid: alertId });
+      assertRpcSuccess(data, error);
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['patient', user?.id, 'alerts'] });
@@ -140,8 +149,8 @@ export const CarePrivacyPage: React.FC = () => {
     mutationFn: async () => {
       if (!user) return;
       const client = requireSupabase();
-      const { error } = await client.rpc('acknowledge_all_alerts', { patient_uuid: user.id });
-      if (error) throw new Error(formatHumanError(error));
+      const { data, error } = await client.rpc('acknowledge_all_alerts', { patient_uuid: user.id });
+      assertRpcSuccess(data, error);
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['patient', user?.id, 'alerts'] });

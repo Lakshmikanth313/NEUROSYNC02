@@ -42,6 +42,7 @@ interface AuthContextValue {
   profile: ProfileRow | null;
   patientProfile: PatientProfileRow | null;
   consent: ConsentRow | null;
+  accountDataError: string | null;
   loading: boolean;
   isConfigured: boolean;
   isPasswordRecovery: boolean;
@@ -63,6 +64,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [profile, setProfile] = useState<ProfileRow | null>(null);
   const [patientProfile, setPatientProfile] = useState<PatientProfileRow | null>(null);
   const [consent, setConsent] = useState<ConsentRow | null>(null);
+  const [accountDataError, setAccountDataError] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [isPasswordRecovery, setIsPasswordRecovery] = useState<boolean>(false);
 
@@ -71,6 +73,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setProfile(null);
       setPatientProfile(null);
       setConsent(null);
+      setAccountDataError(null);
       return;
     }
 
@@ -82,6 +85,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     if (profileErr) {
       console.error('[NeuroSync] Failed loading profiles:', profileErr);
+      setProfile(null);
+      setPatientProfile(null);
+      setConsent(null);
+      setAccountDataError(formatHumanError(profileErr));
+      return;
     }
 
     let resolvedProfile = profileData as ProfileRow | null;
@@ -96,7 +104,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           ? meta.full_name.trim()
           : activeUser.email?.split('@')[0] ?? 'NeuroSync User';
 
-      const { data: insertedProfile } = await supabase
+      const { data: insertedProfile, error: insertProfileError } = await supabase
         .from('profiles')
         .upsert(
           {
@@ -109,15 +117,32 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         .select('id, full_name, role, created_at, updated_at')
         .maybeSingle();
 
+      if (insertProfileError) {
+        console.error('[NeuroSync] Failed creating the missing profile:', insertProfileError);
+        setProfile(null);
+        setPatientProfile(null);
+        setConsent(null);
+        setAccountDataError(formatHumanError(insertProfileError));
+        return;
+      }
+
       if (insertedProfile) {
         resolvedProfile = insertedProfile as ProfileRow;
+      } else {
+        setAccountDataError(
+          'Your account profile is missing and could not be created. Apply the NeuroSync base schema and profile trigger in Supabase.',
+        );
+        setProfile(null);
+        setPatientProfile(null);
+        setConsent(null);
+        return;
       }
     }
 
     setProfile(resolvedProfile);
 
     if (resolvedProfile?.role === 'patient') {
-      const [{ data: consentData }, { data: patientData }] = await Promise.all([
+      const [consentResult, patientResult] = await Promise.all([
         supabase
           .from('consents')
           .select('user_id, health_data, analysis, sharing_with_care_team, notifications, created_at, updated_at')
@@ -130,11 +155,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           .maybeSingle(),
       ]);
 
-      setConsent((consentData as ConsentRow | null) ?? null);
-      setPatientProfile((patientData as PatientProfileRow | null) ?? null);
+      setConsent((consentResult.data as ConsentRow | null) ?? null);
+      setPatientProfile((patientResult.data as PatientProfileRow | null) ?? null);
+      const loadError = consentResult.error ?? patientResult.error;
+      if (loadError) {
+        console.error('[NeuroSync] Failed loading consent or patient profile:', loadError);
+        setAccountDataError(formatHumanError(loadError));
+      } else {
+        setAccountDataError(null);
+      }
     } else {
       setConsent(null);
       setPatientProfile(null);
+      setAccountDataError(null);
     }
   }, []);
 
@@ -164,6 +197,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       })
       .catch((err) => {
         console.error('[NeuroSync] Unexpected auth init error:', err);
+        setAccountDataError(formatHumanError(err));
         if (mounted) setLoading(false);
       });
 
@@ -175,9 +209,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setSession(nextSession ?? null);
       setUser(nextSession?.user ?? null);
       setLoading(true);
-      void loadUserRecords(nextSession?.user ?? null).finally(() => {
-        if (mounted) setLoading(false);
-      });
+      void loadUserRecords(nextSession?.user ?? null)
+        .catch((err) => {
+          console.error('[NeuroSync] Failed loading account records:', err);
+          setAccountDataError(formatHumanError(err));
+        })
+        .finally(() => {
+          if (mounted) setLoading(false);
+        });
     });
 
     return () => {
@@ -258,6 +297,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setProfile(null);
     setPatientProfile(null);
     setConsent(null);
+    setAccountDataError(null);
     setIsPasswordRecovery(false);
   };
 
@@ -333,6 +373,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         profile,
         patientProfile,
         consent,
+        accountDataError,
         loading,
         isConfigured: isSupabaseConfigured,
         isPasswordRecovery,

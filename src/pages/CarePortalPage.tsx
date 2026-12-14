@@ -19,7 +19,7 @@ import { useAuth } from '../context/AuthContext';
 import { DEFAULT_EXERCISES } from '../data/exerciseCatalog';
 import { useClinicianRealtime } from '../hooks/useClinicianRealtime';
 import { usePatientDashboardQueries } from '../hooks/usePatientData';
-import { formatHumanError, requireSupabase } from '../lib/supabase';
+import { assertRpcSuccess, formatHumanError, requireSupabase } from '../lib/supabase';
 import type {
   AlertRow,
   CareTeamRow,
@@ -216,8 +216,8 @@ export const CarePortalPage: React.FC = () => {
       const code = inviteCode.trim().toUpperCase();
       if (!code) throw new Error('Enter the invite code shared by the patient.');
       const client = requireSupabase();
-      const { error } = await client.rpc('redeem_invite_code', { code });
-      if (error) throw new Error(formatHumanError(error));
+      const { data, error } = await client.rpc('redeem_invite_code', { code });
+      assertRpcSuccess(data, error);
     },
     onSuccess: () => {
       setInviteCode('');
@@ -234,8 +234,8 @@ export const CarePortalPage: React.FC = () => {
   const ackAlertMutation = useMutation({
     mutationFn: async (alertId: string) => {
       const client = requireSupabase();
-      const { error } = await client.rpc('acknowledge_alert', { alert_uuid: alertId });
-      if (error) throw new Error(formatHumanError(error));
+      const { data, error } = await client.rpc('acknowledge_alert', { alert_uuid: alertId });
+      assertRpcSuccess(data, error);
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['care-portal', user?.id, 'alerts'] });

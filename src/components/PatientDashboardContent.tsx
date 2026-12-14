@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { DEFAULT_EXERCISES, exerciseDisplayName } from '../data/exerciseCatalog';
 import { usePatientDashboardQueries } from '../hooks/usePatientData';
-import { formatHumanError, requireSupabase } from '../lib/supabase';
+import { assertRpcSuccess, requireSupabase } from '../lib/supabase';
 import { buildRomTrendInsight } from '../utils/romTrendInsight';
 
 const DashboardChartsLazy = {
@@ -98,8 +98,8 @@ export const PatientDashboardContent: React.FC<PatientDashboardContentProps> = (
   const ackMutation = useMutation({
     mutationFn: async (alertId: string) => {
       const client = requireSupabase();
-      const { error } = await client.rpc('acknowledge_alert', { alert_uuid: alertId });
-      if (error) throw new Error(formatHumanError(error));
+      const { data, error } = await client.rpc('acknowledge_alert', { alert_uuid: alertId });
+      assertRpcSuccess(data, error);
     },
     onSuccess: () => {
       setAckError(null);

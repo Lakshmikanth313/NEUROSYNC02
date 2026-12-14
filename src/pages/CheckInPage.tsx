@@ -5,7 +5,7 @@ import { Layout } from '../components/Layout';
 import { useAuth } from '../context/AuthContext';
 import { usePatientDashboardQueries } from '../hooks/usePatientData';
 import { usePatientRealtime } from '../hooks/usePatientRealtime';
-import { formatHumanError, requireSupabase } from '../lib/supabase';
+import { formatHumanError, refreshRecoveryIndex, requireSupabase } from '../lib/supabase';
 import type { AssistanceLevel } from '../types/database';
 
 interface SliderInputProps {
@@ -127,10 +127,10 @@ export const CheckInPage: React.FC = () => {
         if (error) throw new Error(formatHumanError(error));
       }
 
-      await client.rpc('recompute_recovery_index', { patient_uuid: user.id });
+      return await refreshRecoveryIndex(client, user.id);
     },
-    onSuccess: () => {
-      setFormError(null);
+    onSuccess: (recoveryWarning) => {
+      setFormError(recoveryWarning);
       setSavedBanner(true);
       void queryClient.invalidateQueries({ queryKey: ['patient', user?.id, 'daily_logs'] });
       void queryClient.invalidateQueries({ queryKey: ['patient', user?.id, 'recovery_index'] });

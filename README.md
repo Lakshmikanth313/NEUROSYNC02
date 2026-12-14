@@ -41,4 +41,6 @@ Before using email confirmation or password recovery on Pages, configure Supabas
 
 Run `supabase/care_privacy_migration.sql` in the Supabase SQL Editor after the app's base schema and recovery-engine migrations. The migration is repeatable and adds the realtime publication entries used by alerts, care-team links, consent, patient profiles, recovery data, reports, and rehab records. The migration cannot be applied from the browser app's anon key; use the Supabase SQL Editor as a project administrator.
 
+If a signed-in user sees a database access error, run `supabase/diagnose_app_access.sql` in the Supabase SQL Editor as a project administrator. It reports table grants, RLS policy definitions, and RPC execution privileges without reading patient records or changing the database. Do not fix permission errors by granting access to `anon` or disabling row-level security.
+
 The web client can verify public configuration and schema reachability, but authenticated row access, RLS behavior, email delivery, storage policies, and realtime delivery must be validated with a real signed-in account in the Supabase project.
