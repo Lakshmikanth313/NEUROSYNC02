@@ -32,8 +32,6 @@ jobs:
       GITHUB_REPOSITORY: ${{ github.repository }}
       BASE_URL: ${{ inputs.base_url || vars.BASE_URL || format('https://{0}.github.io/{1}/', github.repository_owner, github.event.repository.name) }}
       TEST_RESULTS_DIR: Test Results
-      E2E_WORKERS: '2'
-      E2E_WORKER_TIMEOUT_MS: '3600000'
       DEPLOYMENT_VERIFY_ATTEMPTS: '10'
       DEPLOYMENT_VERIFY_INTERVAL_MS: '15000'
       PIP_DISABLE_PIP_VERSION_CHECK: '1'
@@ -148,7 +146,7 @@ jobs:
         continue-on-error: true
         run: npm ci --prefix automation
 
-      - name: Run 470 Selenium cases against live Pages
+      - name: Run 4 Selenium smoke cases against live Pages
         id: run-e2e
         if: >-
           steps.build.outcome == 'success' &&
@@ -219,6 +217,8 @@ jobs:
       - name: Persist historical evidence on e2e-history branch
         if: always() && steps.deployment-decision.outputs.expected == 'true'
         continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: node automation/utils/push-history.cjs
 
       - name: Enforce deployment and test thresholds

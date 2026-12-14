@@ -1,0 +1,12 @@
+{
+  "name": "neurosync-live-pages-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "test:live": "node tests/run-tests.cjs"
+  },
+  "devDependencies": {
+    "selenium-webdriver": "^4.51.0"
+  }
+}
