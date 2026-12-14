@@ -1,18 +1,30 @@
 {
-  "name": "neurosync-workspace",
+  "name": "neurosync",
   "version": "1.0.0",
-  "description": "NeuroSync Integrated Workspace - Web Frontend, Backend Server, and Android Mobile Application",
+  "description": "Stroke rehabilitation and recovery tracking platform with clinical assessments, range-of-motion pose tracking, daily symptom check-ins, and care-team collaboration.",
   "private": true,
+  "type": "module",
   "scripts": {
-    "server": "python server/app.py",
-    "server:node": "npm --prefix server run dev",
-    "web": "npm --prefix web run dev",
-    "web:build": "npm --prefix web run build",
-    "dev": "npm run web",
-    "test:server": "npm --prefix server test",
-    "test:android": "powershell -NoProfile -Command \"$javaHome = $env:JAVA_HOME; if (-not $javaHome) { throw 'Set JAVA_HOME to a JDK 17 installation.' }; .\\gradlew.bat testDebugUnitTest --no-daemon ('-Dorg.gradle.java.home=' + $javaHome)\""
+    "dev": "vite --host 0.0.0.0 --port 3000",
+    "build": "tsc -b && vite build",
+    "lint": "eslint .",
+    "preview": "vite preview --host 0.0.0.0 --port 3000"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC"
+  "dependencies": {
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.26.0",
+    "@tailwindcss/vite": "^4.1.7",
+    "@types/react": "^19.1.4",
+    "@types/react-dom": "^19.1.5",
+    "@vitejs/plugin-react": "^4.4.1",
+    "eslint": "^9.26.0",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "tailwindcss": "^4.1.7",
+    "typescript": "^5.8.3",
+    "typescript-eslint": "^8.33.0"
+  }
 }

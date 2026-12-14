@@ -1,0 +1,5 @@
+{
+  "name": "NeuroSync",
+  "description": "Stroke rehabilitation and recovery tracking platform with clinical assessments, range-of-motion pose tracking, daily symptom check-ins, and care-team collaboration.",
+  "requestFramePermissions": ["camera"]
+}

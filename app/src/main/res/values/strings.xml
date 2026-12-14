@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="app_name">NeuroSync</string>
-    <string name="medical_disclaimer">Predictions and insights are estimates for rehabilitation tracking and are NOT a substitute for professional medical advice.</string>
-    <string name="consent_title">Health Data &amp; Medical Disclaimer</string>
-    <string name="consent_body">NeuroSync collects your rehabilitation exercises, daily symptom check-ins, and motion sensor readings to support stroke-recovery tracking.\n\n• Your data is stored securely in Supabase and shared only with caregivers or therapists you explicitly invite.\n• Recovery scores and summaries are estimates, NOT medical advice.\n• Always consult your physician or licensed therapist before changing your rehabilitation regimen.</string>
-    <string name="default_notification_channel_id">neurosync_reminders</string>
-</resources>
