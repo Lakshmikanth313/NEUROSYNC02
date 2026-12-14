@@ -76,17 +76,28 @@ jobs:
         with:
           chrome-version: stable
 
-      - name: Install web dependencies, run static analysis, and build
+      - name: Install web dependencies
+        id: install-web
+        continue-on-error: true
+        run: npm ci --prefix web
+
+      - name: Run web static analysis
+        id: lint-web
+        if: always() && steps.install-web.outcome == 'success'
+        continue-on-error: true
+        run: npm run lint --prefix web
+
+      - name: Build web application
         id: build
+        if: always() && steps.install-web.outcome == 'success'
         continue-on-error: true
         env:
           VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://gottbdzlmxtuiywieuiv.supabase.co' }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdvdHRiZHpsbXh0dWl5d2lldWl2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5ODc2NzcsImV4cCI6MjExMjU2MzY3N30.MA-4FkscJsODUASajlxaqEwqHFodlYSomsDtkt9Tq7g' }}
+          VITE_BASE_PATH: /${{ github.event.repository.name }}/
         run: |
-          npm ci --prefix web
-          npm run lint --prefix web
-          VITE_BASE_PATH="/${GITHUB_REPOSITORY#*/}/" npm run build --prefix web
+          npm run build --prefix web
           test -s web/dist/index.html
 
       - name: Upload built site for evidence
@@ -102,9 +113,9 @@ jobs:
         id: deployment-decision
         if: always()
         env:
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          DEPLOY_PAGES: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
         run: |
-          if [[ "${GITHUB_REF}" == "refs/heads/${DEFAULT_BRANCH}" && ("${GITHUB_EVENT_NAME}" == "push" || "${GITHUB_EVENT_NAME}" == "workflow_dispatch") ]]; then
+          if [[ "${DEPLOY_PAGES}" == "true" ]]; then
             echo "expected=true" >> "$GITHUB_OUTPUT"
           else
             echo "expected=false" >> "$GITHUB_OUTPUT"
