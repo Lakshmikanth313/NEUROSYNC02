@@ -11,3 +11,4 @@
 {"date":"2026-12-12T13:40:44.082Z","run_id":"48980731851","run_attempt":"1","build_status":"PASS","deployment_status":"PASS","total":470,"passed":457,"failed":13,"blocked":0,"pass_percentage":97.23}
 {"date":"2026-12-12T13:45:59.746Z","run_id":"48981213879","run_attempt":"1","build_status":"PASS","deployment_status":"PASS","total":470,"passed":457,"failed":13,"blocked":0,"pass_percentage":97.23}
 {"runId":"49290137339","runAttempt":"1","finishedAt":"2026-12-14T12:50:53.831Z","baseUrl":"https://lakshmikanth313.github.io/NEUROSYNC02/","buildStatus":"PASS","deploymentStatus":"PASS","summary":{"total":4,"passed":4,"failed":0,"blocked":0,"skipped":0}}
+{"runId":"49290552939","runAttempt":"1","finishedAt":"2026-12-14T12:53:07.134Z","baseUrl":"https://lakshmikanth313.github.io/NEUROSYNC02/","buildStatus":"PASS","deploymentStatus":"FAIL","summary":{"total":4,"passed":0,"failed":0,"blocked":4,"skipped":0}}
