@@ -13,6 +13,7 @@ on:
         type: string
 
 permissions:
+  actions: read
   contents: write
   pages: write
   id-token: write
@@ -128,6 +129,12 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: web/dist
+
+      - name: Wait for Pages artifact indexing
+        if: steps.build.outcome == 'success' && steps.deployment-decision.outputs.expected == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node automation/utils/wait-for-pages-artifact.cjs
 
       - name: Deploy production GitHub Pages
         id: deploy
